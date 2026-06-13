@@ -1,0 +1,45 @@
+name: Compliance Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  compliance:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform Init
+        run: terraform -chdir=terraform init
+
+      - name: Terraform Validate
+        run: terraform -chdir=terraform validate
+
+      - name: Install Checkov
+        run: pip install checkov
+
+      - name: Run Checkov
+        run: checkov -d terraform
+
+      - name: Install OPA
+        run: |
+          curl -L -o opa \
+          https://openpolicyagent.org/downloads/latest/opa_linux_amd64_static
+          chmod +x opa
+          sudo mv opa /usr/local/bin
+
+      - name: Run OPA
+        run: |
+          opa eval \
+          --input policies/input.json \
+          --data policies/bucket.rego \
+          "data.terraform.security.deny"
