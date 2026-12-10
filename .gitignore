@@ -2,10 +2,18 @@
 **/.terraform/*
 *.tfstate
 *.tfstate.*
-.terraform.lock.hcl
+*.tfplan
+**/tfplan
+
+# Generated Terraform plans
+plan.json
 
 # Reports generated during scans
-reports/*.txt
+reports/*
+
+# Executables
+opa
+opa.exe
 
 # Python
 __pycache__/

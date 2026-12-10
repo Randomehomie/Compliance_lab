@@ -1,17 +1,24 @@
+
 name: Compliance Pipeline
 
 on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
 
 jobs:
   compliance:
-
     runs-on: ubuntu-latest
 
-    steps:
+    env:
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_EC2_METADATA_DISABLED: "true"
 
+    steps:
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -21,14 +28,14 @@ jobs:
       - name: Terraform Init
         run: terraform -chdir=terraform init
 
+      - name: Terraform Validate
+        run: terraform -chdir=terraform validate
+
       - name: Terraform Plan
-        run: terraform -chdir=terraform plan -out=tfplan
+        run: terraform -chdir=terraform plan -refresh=false -out=tfplan
 
       - name: Convert Terraform plan to JSON
         run: terraform -chdir=terraform show -json tfplan > plan.json
-
-      - name: Terraform Validate
-        run: terraform -chdir=terraform validate
 
       - name: Install Checkov
         run: pip install checkov
@@ -39,13 +46,14 @@ jobs:
       - name: Install OPA
         run: |
           curl -L -o opa \
-          https://openpolicyagent.org/downloads/latest/opa_linux_amd64_static
+            https://openpolicyagent.org/downloads/latest/opa_linux_amd64_static
           chmod +x opa
           sudo mv opa /usr/local/bin
 
       - name: Run OPA
         run: |
           opa eval \
-          --input policies/input.json \
-          --data policies/bucket.rego \
-          "data.terraform.security.deny"
+            --fail-defined \
+            --input plan.json \
+            --data policies/bucket.rego \
+            "data.terraform.security.deny[_]"
