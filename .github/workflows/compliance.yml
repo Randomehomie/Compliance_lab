@@ -21,6 +21,12 @@ jobs:
       - name: Terraform Init
         run: terraform -chdir=terraform init
 
+      - name: Terraform Plan
+        run: terraform -chdir=terraform plan -out=tfplan
+
+      - name: Convert Terraform plan to JSON
+        run: terraform -chdir=terraform show -json tfplan > plan.json
+
       - name: Terraform Validate
         run: terraform -chdir=terraform validate
 
